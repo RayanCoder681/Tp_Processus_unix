@@ -1,11 +1,4 @@
-# sleep 300 
-# echo "Sleep pid =$"
-# wait
-
-
 #!/bin/bash
-# superviseur.sh -- Niveau 4 : superviser un processus enfant
-# et gerer proprement les signaux SIGINT et SIGTERM.
 
 set -u # erreur si variable non definie
 

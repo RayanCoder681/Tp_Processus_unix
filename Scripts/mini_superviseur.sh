@@ -1,8 +1,5 @@
 #!/bin/bash
-# mini_superviseur.sh — Niveau 4 EXPERT : mini-projet.
-# Lance un processus de test, surveille sa présence, le redémarre en cas
-# de mort anticipée dans la limite d'un budget, journalise chaque action,
-# s'arrête proprement sur SIGINT/SIGTERM.
+
 
 set -u                                      #  1
 
