@@ -51,9 +51,11 @@
 % ==================== IMAGES / FIGURES ====================
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{keyval}
 \usepackage[labelfont={bf,color=bleutitre},font=small,justification=centering,
             labelsep=period]{caption}
-\graphicspath{{images/}}
+\graphicspath{{Screenshots/}}
+\setkeys{Gin}{trim=0 0.35cm 0 0.35cm,clip}
 
 % ==================== TABLEAUX ====================
 \usepackage{array}
@@ -176,9 +178,9 @@
 \section{Introduction}
 % =====================================================
 
-Ce compte rendu reprend les exercices de la fiche de TP \textit{Gestion des processus sous Linux}, du niveau débutant au niveau expert. Pour chaque exercice, on rappelle brièvement l'objectif, on présente les commandes utilisées ainsi qu'une capture du résultat obtenu, puis on apporte les réponses aux questions discursives demandées par l'énoncé.
+Ce compte rendu suit les exercices de la fiche de TP \textit{Gestion des processus sous Linux}, du niveau débutant au niveau expert. Il présente les commandes, les observations consignées dans les captures disponibles et l'interprétation des notions étudiées. Les explications théoriques sont distinguées des résultats effectivement illustrés ; elles ne remplacent pas une preuve d'exécution lorsqu'un exercice exige une capture ou un journal.
 
-Le travail a été réalisé sur une distribution GNU/Linux Ubuntu~24.04.5~LTS, dans un compte utilisateur standard, en respectant les règles de sécurité de la fiche~: aucune action destructive globale (\cmd{kill -9 -1}, \cmd{pkill} sans vérification), aucune cible sur un processus système, aucune utilisation injustifiée de \cmd{sudo}.
+Le travail a été réalisé sous Ubuntu~24.04.5~LTS, dans un compte utilisateur standard. Les manipulations portent sur des processus de test lancés pendant les exercices. Avant d'envoyer un signal, il faut vérifier le PID et la commande ; les opérations globales et l'usage de \cmd{sudo} sont exclus.
 
 \begin{callout}
 \textbf{Préparation de l'environnement.} La figure~\ref{fig:env} montre la vérification de la distribution, de l'utilisateur, de la version de \cmd{ps} et des outils requis par le TP.
@@ -186,7 +188,7 @@ Le travail a été réalisé sur une distribution GNU/Linux Ubuntu~24.04.5~LTS, 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\textwidth]{01_environnement.png}
+\includegraphics[width=0.95\textwidth]{Screenshot from 2026-11-06 11-41-48.png}
 \caption{Vérification de l'environnement de travail.}
 \label{fig:env}
 \end{figure}
@@ -212,12 +214,12 @@ top
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{02_ps_et_forest.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-11-06 13-34-07.png}
 \caption{\cmd{ps} et \cmd{ps -ef --forest}.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{03_ps_eo_colonnes.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-11-06 13-35-43.png}
 \caption{\cmd{ps -eo} avec colonnes.}
 \end{minipage}
 \end{figure}
@@ -225,12 +227,12 @@ top
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{04_pstree_partie1.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-11-06 13-35-45.png}
 \caption{\cmd{pstree -p} --- haut de l'arbre.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{05_pstree_partie2.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-11-06 13-37-45.png}
 \caption{\cmd{pstree -p} --- suite.}
 \end{minipage}
 \end{figure}
@@ -238,27 +240,27 @@ top
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{06_sleep_avant_plan.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-11-06 13-40-39.png}
 \caption{\cmd{sleep 500} en avant-plan.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{07_pgrep_et_kill.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-02 23-49-12.png}
 \caption{\cmd{pgrep -a sleep} et \cmd{kill}.}
 \end{minipage}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.75\textwidth]{08_top.png}
+\includegraphics[width=0.75\textwidth]{Screenshot from 2026-11-06 13-45-06.png}
 \caption{Observation en temps réel avec \cmd{top}.}
 \end{figure}
 
 \subsection{Explication des notions PID, PPID et STAT}
 
-Le \textbf{PID} (\textit{Process IDentifier}) est le numéro unique qu'attribue le noyau Linux à chaque processus au moment de sa création. Deux processus vivant au même instant n'ont jamais le même PID. Un PID est un entier attribué séquentiellement jusqu'à une borne (typiquement \cmd{kernel.pid\_max = 32768} ou \cmd{4194304}), puis le compteur reboucle en sautant les PID encore occupés. Dès qu'un processus se termine et que son parent a récupéré son statut, son PID peut être réutilisé.
+Le \textbf{PID} (\textit{Process IDentifier}) est un identifiant unique parmi les processus vivants d'un même espace de noms PID. Le noyau choisit un numéro disponible dans l'intervalle configuré par \cmd{kernel.pid\_max} ; un PID libéré pourra ensuite être réutilisé. Il ne constitue donc pas une identité permanente.
 
-Le \textbf{PPID} (\textit{Parent PID}) est le PID du processus qui a créé le processus courant via \cmd{fork()}. La relation est hiérarchique~: tout processus a exactement un parent. Le processus racine est \cmd{systemd}, de PID~1, qui n'a pas de parent (PPID~=~0). Lorsque l'on lance \cmd{sleep 300} depuis un shell, le PPID de \cmd{sleep} est le PID du shell qui a exécuté la commande.
+Le \textbf{PPID} (\textit{Parent PID}) est le PID du parent du processus. Lorsqu'on lance \cmd{sleep 300} depuis un shell, son PPID correspond normalement au PID du shell qui l'a lancé. Le processus d'initialisation visible dans l'espace de noms (souvent \cmd{systemd}, PID~1) n'a pas de parent ordinaire ; les détails peuvent varier dans un conteneur.
 
 La colonne \textbf{STAT} décrit l'état instantané du processus pour le noyau. Les valeurs principales~:
 
@@ -291,7 +293,7 @@ fg                   # retour au premier plan
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.78\textwidth]{09_jobs_bg_fg.png}
+\includegraphics[width=0.78\textwidth]{Screenshot from 2026-12-02 23-28-13.png}
 \caption{Enchaînement \cmd{sleep &}, \cmd{jobs -l}, \cmd{Ctrl+Z}, \cmd{bg}, \cmd{fg}, \cmd{Ctrl+C}.}
 \end{figure}
 
@@ -299,7 +301,7 @@ fg                   # retour au premier plan
 
 Un \textbf{PID} est un identifiant \textbf{global}, attribué par le noyau et visible dans toute la machine. Il désigne un processus et un seul, et il est stable tant que ce processus vit.
 
-Un \textbf{numéro de job} (\cmd{\%1}, \cmd{\%2}, \dots) est un identifiant \textbf{local au shell courant}. Il n'est connu que du shell qui a lancé la commande, et il sert uniquement aux commandes de contrôle de travaux~: \cmd{jobs}, \cmd{fg}, \cmd{bg}, \cmd{wait \%n}, \cmd{kill \%n}. Un même numéro de job peut être réutilisé dans deux shells différents pour deux processus totalement distincts, et un processus lancé en dehors du shell interactif n'a aucun numéro de job.
+Un \textbf{numéro de job} (\cmd{\%1}, \cmd{\%2}, \dots) est un identifiant \textbf{local au shell courant}. Il sert aux commandes de contrôle de travaux comme \cmd{jobs}, \cmd{fg} et \cmd{bg}. Le même numéro peut désigner des travaux différents dans deux shells ; un PID, lui, est attribué par le noyau dans l'espace de noms PID.
 
 Concrètement, \cmd{\%1} permet de référencer rapidement « le premier travail que j'ai lancé dans ce terminal » sans retenir son PID. Mais dès qu'on sort du shell, ou qu'on veut cibler le processus depuis un autre terminal ou un script, il faut passer par le PID.
 
@@ -322,7 +324,7 @@ kill -TERM <PID>
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.78\textwidth]{10_signaux_term_stop_cont.png}
+\includegraphics[width=0.78\textwidth]{Screenshot from 2026-12-02 23-37-50.png}
 \caption{Enchaînement \cmd{kill -TERM}, \cmd{kill -STOP} (STAT~=~T), \cmd{kill -CONT}.}
 \end{figure}
 
@@ -332,10 +334,10 @@ kill -TERM <PID>
 \toprule
 \textbf{Signal} & \textbf{N\textsuperscript{o}} & \textbf{Interceptable} & \textbf{Rôle et usage} \\
 \midrule
-SIGTERM & 15 & Oui    & Demande polie de terminaison. Permet au programme de nettoyer avant de quitter. \textit{À utiliser en premier.} \\
+SIGTERM & 15 & Oui    & Demande de terminaison que le programme peut traiter ou ignorer. Permet un nettoyage avant de quitter. \textit{À utiliser en premier.} \\
 SIGKILL & 9  & \textbf{Non} & Terminaison immédiate inconditionnelle. Aucune chance de nettoyer. Réservé aux processus qui ignorent \cmd{SIGTERM}. \\
 SIGSTOP & 19 & \textbf{Non} & Suspension immédiate du processus. Utile pour débogage ou libération temporaire de CPU. \\
-SIGCONT & 18 & Oui    & Reprise d'un processus suspendu. Complément indispensable de \cmd{SIGSTOP}. \\
+SIGCONT & 18 & Oui    & Reprise d'un processus suspendu ; son action par défaut est de continuer. Complément de \cmd{SIGSTOP}. \\
 \bottomrule
 \end{tabularx}
 
@@ -350,7 +352,7 @@ SIGCONT & 18 & Oui    & Reprise d'un processus suspendu. Complément indispensab
 \item \textbf{Ressources IPC} (segments de mémoire partagée, sémaphores nommés, FIFO) qui ne sont pas supprimées et persistent après la mort du processus.
 \end{itemize}
 
-À l'inverse, \cmd{SIGTERM} déclenche le handler que le programme a installé pour quitter proprement~: flush des logs, fermeture des sockets, libération des verrous. On ne recourt à \cmd{SIGKILL} que si le processus n'a pas répondu à \cmd{SIGTERM} après un délai raisonnable (5 à 30~secondes selon le service).
+À l'inverse, \cmd{SIGTERM} donne au programme l'occasion de quitter proprement, s'il ne l'ignore pas et s'il a installé le traitement approprié. Il faut vérifier que le processus ciblé persiste avant d'envisager \cmd{SIGKILL}, qui reste un dernier recours.
 
 % =====================================================
 \section{Niveau 2 --- Recherche et filtrage}
@@ -370,19 +372,19 @@ pkill -TERM -f "sleep 600"
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{11_ps_u_utilisateur.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-02 23-44-46.png}
 \caption{\cmd{ps -u rayan-diatsa} limite la vue à nos propres processus.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{12_ps_aux_grep_sleep.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-02 23-49-12.png}
 \caption{\cmd{ps aux | grep sleep} affiche aussi le \cmd{grep} lui-même.}
 \end{minipage}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.78\textwidth]{13_grep_sleep_suspendu_pkill.png}
+\includegraphics[width=0.78\textwidth]{Screenshot from 2026-12-02 23-52-18.png}
 \caption{Suspension (\cmd{\^{}Z}) d'un \cmd{sleep}, STAT = T, puis \cmd{pkill} ciblé.}
 \end{figure}
 
@@ -434,29 +436,29 @@ ps -o pid,ni,pri,cmd -p <PID>   # NI = 15
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.52\textwidth}
-\includegraphics[width=\textwidth]{14_nice_renice.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-02 23-57-51.png}
 \caption{\cmd{nice -n 10} puis \cmd{renice 15}~: NI passe de 10 à 15, PRI de 9 à 4.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.44\textwidth}
-\includegraphics[width=\textwidth]{15_nice_comparaison.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-02 23-59-57.png}
 \caption{Deux processus avec \cmd{nice} différents (12 et 8).}
 \end{minipage}
 \end{figure}
 
 \subsection{Pourquoi une valeur nice plus élevée correspond à une priorité CPU plus faible}
 
-La valeur \textit{nice} traduit l'« amabilité » du processus vis-à-vis des autres. Elle va de $-20$ (processus se dit important, non gentil, prioritaire) à $+19$ (processus se dit disponible pour s'effacer, très gentil, non prioritaire).
+La valeur \textit{nice} va généralement de $-20$ (priorité relative plus élevée) à $+19$ (priorité relative plus faible). Un utilisateur standard peut habituellement augmenter la valeur nice de ses processus ; les valeurs négatives nécessitent des permissions particulières.
 
-L'ordonnanceur CFS du noyau Linux utilise la valeur nice pour pondérer la quantité de temps CPU accordée à chaque processus. Chaque niveau de nice supplémentaire multiplie approximativement le poids par $1/1{,}25$, soit une décote d'environ 20~\% de temps CPU par point de nice en cas de contention. Un processus en nice $+19$ reçoit ainsi environ $1 / 1{,}25^{19} \approx 0{,}7\,\%$ du CPU d'un processus en nice 0 qui se partagent un cœur.
+L'ordonnanceur utilise la valeur nice pour pondérer la part relative de CPU des processus de la même classe d'ordonnancement lorsqu'ils sont en concurrence. L'effet observé dépend de la charge et des autres politiques de planification ; deux processus \cmd{sleep}, qui attendent et consomment très peu de CPU, ne permettent pas de mesurer cet effet de partage.
 
 \subsection{Pourquoi le résultat n'est pas garanti par la seule valeur nice}
 
 \begin{itemize}
-\item \textbf{Classe d'ordonnancement.} \cmd{nice} n'agit que sur la classe par défaut \cmd{SCHED\_OTHER}. Un processus en \cmd{SCHED\_FIFO} ou \cmd{SCHED\_RR} (temps réel) passe toujours avant, quelle que soit sa nice.
+\item \textbf{Classe d'ordonnancement.} La valeur nice concerne principalement les tâches de la classe ordinaire. Les politiques temps réel telles que \cmd{SCHED\_FIFO} et \cmd{SCHED\_RR} obéissent à d'autres règles et permissions.
 \item \textbf{cgroups} (systemd, docker) découpent le CPU par groupe avant même que nice n'entre en jeu.
 \item \textbf{Entrées/sorties.} Un processus limité par le disque ou le réseau dort la plupart du temps (état \cmd{S} ou \cmd{D}) et n'utilise pas son quantum, quelle que soit sa nice.
-\item \textbf{Nombre de cœurs.} Avec 4 processus CPU-bound sur une machine 8 cœurs, chacun reçoit un cœur entier, et nice n'a aucun effet.
+\item \textbf{Nombre de cœurs.} Si les cœurs disponibles suffisent à exécuter les tâches sans concurrence, l'effet de nice peut être peu visible.
 \item \textbf{Affinités CPU} (\cmd{taskset}) peuvent limiter un processus à certains cœurs.
 \end{itemize}
 
@@ -468,6 +470,8 @@ L'ordonnanceur CFS du noyau Linux utilise la valeur nice pour pondérer la quant
 
 \subsection{Script \texttt{parent.sh}}
 
+Le fichier fourni dans \cmd{Scripts/parent.sh} commence actuellement par \cmd{\#!bin/bash}. Le chemin d'interpréteur devrait être \cmd{\#!/bin/bash} pour permettre une exécution directe avec \cmd{./parent.sh}. Le corps ci-dessous reprend la version attendue par la fiche.
+
 \begin{lstlisting}
 #!/bin/bash
 sleep 60 &
@@ -478,23 +482,23 @@ wait
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.47\textwidth}
-\includegraphics[width=\textwidth]{17_parent_sh.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-03 00-41-04.png}
 \caption{Exécution de \cmd{parent.sh}~: affichage des PID.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.49\textwidth}
-\includegraphics[width=\textwidth]{20_jobs_ps_forest.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-03 07-23-51.png}
 \caption{\cmd{ps --forest} montre bash comme parent du \cmd{ps} courant.}
 \end{minipage}
 \end{figure}
 
 \subsection{Rôle de \texttt{wait} dans ce script}
 
-\cmd{wait} sans argument fait \textbf{bloquer le script tant qu'au moins un enfant est encore actif}. Dans \cmd{parent.sh}, le \cmd{sleep 60 \&} lance l'enfant en arrière-plan~; sans \cmd{wait}, le script atteindrait immédiatement la fin et \cmd{bash} terminerait, laissant le \cmd{sleep} orphelin. Avec \cmd{wait}, le script reste vivant 60~secondes, l'enfant garde son parent, et le script récupère son code de sortie.
+Dans Bash, \cmd{wait} sans argument attend la fin de tous les travaux asynchrones connus du shell. Dans \cmd{parent.sh}, le \cmd{sleep 60 \&} lance l'enfant en arrière-plan ; \cmd{wait} empêche le shell de quitter immédiatement et lui permet de récolter son statut de terminaison.
 
 \subsection{Ce qui arrive si le parent se termine avant l'enfant}
 
-Si le parent meurt alors qu'un enfant est encore en cours d'exécution, l'enfant devient \textbf{orphelin}. Le noyau le réadopte alors automatiquement par le processus \cmd{systemd} (PID~1), qui devient son nouveau PPID. L'enfant continue de tourner normalement, et quand il se termine, PID~1 (qui appelle périodiquement \cmd{wait()}) récupère son statut immédiatement, ce qui évite qu'il ne reste zombie.
+Si le parent meurt avant l'enfant, celui-ci devient \textbf{orphelin}. Il est réadopté par le sous-récupérateur désigné s'il en existe un, sinon par le processus d'initialisation de son espace de noms PID. L'enfant peut continuer son exécution ; son nouveau parent pourra récupérer son statut à sa terminaison.
 
 \subsection{Processus zombie}
 
@@ -502,7 +506,7 @@ Un processus \textbf{zombie} est un processus qui a appelé \cmd{exit()} mais do
 
 L'entrée minimale est nécessaire pour que le parent, qui peut arriver tard, puisse lire le code de sortie de son enfant. Le parent le \textbf{récolte} avec \cmd{wait()}, \cmd{waitpid()}, ou en installant un handler pour \cmd{SIGCHLD}. Dès cette récolte, l'entrée disparaît et le PID peut être réutilisé.
 
-Un zombie est inoffensif tant qu'il est isolé, mais un parent qui ignore systématiquement ses enfants finit par saturer la table des processus. Nous ne créons pas de zombie intentionnellement, conformément à la consigne~: l'observation théorique suffit.
+Un zombie isolé conserve peu de ressources, mais une accumulation peut épuiser les emplacements de processus disponibles. Nous n'en créons pas intentionnellement, conformément à la consigne.
 
 % =====================================================
 \section{Niveau 3 --- Surveillance des ressources}
@@ -520,12 +524,12 @@ cat /proc/<PID>/status
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.50\textwidth}
-\includegraphics[width=\textwidth]{16_ps_sort_cpu_mem.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-03 07-23-01.png}
 \caption{Tri des processus par \%CPU puis par \%MEM.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.46\textwidth}
-\includegraphics[width=\textwidth]{18_proc_status.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-03 07-24-52.png}
 \caption{Extrait de \cmd{/proc/35455/status}~: \cmd{Name}, \cmd{State: S (sleeping)}, \cmd{PPid}, \cmd{Uid}.}
 \end{minipage}
 \end{figure}
@@ -595,7 +599,7 @@ echo "Enfant termine spontanement."
 \begin{itemize}
 \item \textbf{\cmd{set -u}} fait échouer le script si on utilise une variable non initialisée --- filet de sécurité classique pour attraper les fautes de frappe.
 \item \textbf{Les quotes autour de \cmd{"\$enfant"}} évitent qu'une valeur vide ou avec espaces ne casse la commande.
-\item \textbf{\cmd{kill -0 "\$enfant"}} teste l'existence du processus sans lui envoyer de signal réel. Évite de tenter de tuer un PID qui aurait été réattribué.
+\item \textbf{\cmd{kill -0 "\$enfant"}} vérifie qu'un processus portant ce PID existe et que le signalement est permis ; cela ne prouve pas à lui seul son identité. Le script réduit le risque en conservant le PID enfant retourné immédiatement par \cmd{\$!}.
 \item \textbf{\cmd{wait "\$enfant" 2>/dev/null}} attend la fin effective de l'enfant pour que le script ne quitte pas avant que l'enfant ne soit bien mort.
 \item \textbf{Codes de retour}~: \cmd{exit 0} sur arrêt propre.
 \end{itemize}
@@ -605,12 +609,12 @@ echo "Enfant termine spontanement."
 \begin{figure}[H]
 \centering
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{24_chmod_lancement.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-04 12-33-40.png}
 \caption{\cmd{chmod +x} des trois scripts et lancement de \cmd{./superviseur.sh}.}
 \end{minipage}
 \hfill
 \begin{minipage}{0.48\textwidth}
-\includegraphics[width=\textwidth]{23_superviseur_kill.png}
+\includegraphics[width=\textwidth]{Screenshot from 2026-12-04 12-36-32.png}
 \caption{Identification du PID du superviseur, puis \cmd{kill -TERM} depuis un autre terminal.}
 \end{minipage}
 \end{figure}
@@ -621,7 +625,7 @@ echo "Enfant termine spontanement."
 
 \textbf{Objectif.} Relier les informations exposées par le noyau via \cmd{/proc} au comportement observable d'un programme, et introduire \cmd{strace}.
 
-La lecture de \cmd{/proc/35455/status} pour un processus \cmd{sleep} (voir la capture du Niveau 3 --- Surveillance) donne les lignes suivantes~: \cmd{Name: sleep}, \cmd{State: S (sleeping)}, \cmd{Pid: 35455}, \cmd{PPid: 6701}, \cmd{Uid: 1000}.
+La lecture de \cmd{/proc/PID/status} permet de relever notamment \cmd{Name}, \cmd{State}, \cmd{Pid}, \cmd{PPid}, \cmd{Uid}, \cmd{Threads} et \cmd{VmRSS}. Les PID et valeurs affichés dépendent de la session ; ils ne sont pas des constantes du système.
 
 \subsection{Comparaison \texttt{/proc/PID/status} et \texttt{ps}}
 
@@ -630,8 +634,8 @@ Les champs \cmd{PPid}, \cmd{State} et \cmd{Name} de \cmd{/proc/PID/status} donne
 \subsection{Différence création de processus, exécution de programme, attente de terminaison}
 
 \begin{itemize}
-\item \textbf{Création de processus} --- appel système \cmd{fork()} ou \cmd{clone()}. Le noyau duplique le processus appelant~: table des pages (en \textit{copy-on-write}), descripteurs de fichiers, variables, état. Après l'appel, deux processus identiques s'exécutent côte à côte~; \cmd{fork} renvoie 0 dans l'enfant et le PID du nouveau-né dans le parent. \cmd{clone()} est la primitive générale utilisée aussi pour créer les threads.
-\item \textbf{Exécution d'un nouveau programme} --- appel système \cmd{execve()}. \textbf{Il ne crée aucun processus}~; il remplace le programme actuellement chargé par un nouveau binaire, dans le même PID. La séquence habituelle pour lancer une commande est donc \cmd{fork()} puis, dans l'enfant, \cmd{execve()}. C'est exactement ce que fait bash pour chaque commande externe.
+\item \textbf{Création de processus} --- appels système tels que \cmd{fork()} ou \cmd{clone()}. Avec \cmd{fork()}, l'enfant hérite d'un état initial proche de celui du parent, avec notamment le partage des pages mémoire en \textit{copy-on-write}. L'appel renvoie 0 dans l'enfant et le PID de l'enfant dans le parent.
+\item \textbf{Exécution d'un nouveau programme} --- appel système \cmd{execve()}. \textbf{Il ne crée pas de nouveau processus}~; il remplace l'image du programme dans le processus courant, qui conserve son PID. Un shell utilise souvent une création d'enfant suivie d'un \cmd{execve()} pour lancer une commande externe.
 \item \textbf{Attente de terminaison} --- appels \cmd{wait()}, \cmd{waitpid()}, \cmd{waitid()}. Le parent bloque jusqu'à ce qu'un enfant se termine, récupère son code de sortie et sa cause de terminaison.
 \end{itemize}
 
@@ -643,6 +647,8 @@ Les champs \cmd{PPid}, \cmd{State} et \cmd{Name} de \cmd{/proc/PID/status} donne
 \item \textbf{Variations entre noyaux et architectures.} Le nom et la numérotation des appels système changent entre x86-64, ARM, RISC-V. Sur Linux, \cmd{fork} est en pratique une spécialisation de \cmd{clone}.
 \item \textbf{Conditions d'observation.} Tracer un processus modifie son timing~; certains bugs de concurrence disparaissent sous \cmd{strace}, précisément parce que les transitions prennent plus de temps.
 \end{itemize}
+
+La fiche demande d'utiliser \cmd{strace} si l'outil est disponible. L'interprétation ci-dessus décrit les appels attendus ; il faut joindre un extrait de \cmd{trace.log} pour présenter une trace comme résultat expérimental.
 
 % =====================================================
 \section{Niveau 4 --- Mini-projet : superviseur de processus}
@@ -661,7 +667,7 @@ set -u
 
 CMD=("sleep" "30")                       # commande a superviser
 LOG="$HOME/tp-processus/superviseur.log" # fichier de log
-MAX_REDEM=3                              # budget de redemarrages
+MAX_REDEM=3                              # nombre maximal de lancements
 DELAI=2                                  # attente entre tentatives
 INTERVALLE=1                             # periode de surveillance
 
@@ -726,18 +732,18 @@ log "SORTIE     code final=$?"
 
 \subsection{Preuve d'exécution}
 
-Le fichier de log~\cmd{\$HOME/tp-processus/superviseur.log} enregistre chaque action avec horodatage et PID du superviseur. La figure~\ref{fig:minilog} en montre le contenu après une exécution complète~: la vie normale du processus se répète 3~fois (budget de redémarrages), puis le superviseur atteint sa limite et quitte proprement.
+Le fichier de log~\cmd{\$HOME/tp-processus/superviseur.log} enregistre chaque action avec horodatage et PID du superviseur. Dans le code fourni, \cmd{MAX\_REDEM=3} correspond à trois lancements au total, donc au plus deux redémarrages après le lancement initial. Le processus de test \cmd{sleep 30} se termine normalement ; ce scénario vérifie le cycle de détection et de relance, mais ne simule pas à lui seul un crash applicatif.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.88\textwidth]{21_mini_log_complet.png}
-\caption{Log complet~: trois cycles \cmd{DEMARRAGE} $\rightarrow$ \cmd{MORT} $\rightarrow$ \cmd{ATTENTE}, puis \cmd{LIMITE} et \cmd{SORTIE}.}
+\includegraphics[width=0.88\textwidth]{Screenshot from 2026-12-04 12-59-22.png}
+\caption{Extrait du journal du superviseur et de ses tentatives de lancement.}
 \label{fig:minilog}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.78\textwidth]{22_pkill_term.png}
+\includegraphics[width=0.78\textwidth]{Screenshot from 2026-12-04 12-57-45.png}
 \caption{Scénario alternatif~: envoi d'un \cmd{pkill -TERM} sur le PID enfant pour tester la robustesse.}
 \end{figure}
 
@@ -745,9 +751,8 @@ Le fichier de log~\cmd{\$HOME/tp-processus/superviseur.log} enregistre chaque ac
 
 \begin{itemize}
 \item \textbf{Boucle de surveillance polling} (\cmd{kill -0} toutes les secondes)~: simple, portable, pas besoin de \cmd{SIGCHLD}. Coût CPU négligeable à cet intervalle. Pour une supervision à la seconde près d'un grand nombre de processus, préférer systemd ou un vrai manager (runit, supervisord).
-\item \textbf{Budget de redémarrages}~: évite la boucle infinie en cas de bug du programme supervisé. Un démarrage qui échoue 100 fois par seconde noierait le système~; le \cmd{DELAI} et le \cmd{MAX\_REDEM} bornent l'impact.
-\item \textbf{Identité par PID conservé, pas par nom}~: point de sécurité majeur. Si l'on faisait \cmd{pkill -f sleep} dans le cleanup, on tuerait tous les \cmd{sleep} de la machine. Ici, on cible exclusivement \cmd{\$enfant}, le PID qu'on a nous-même lancé.
-\item \textbf{\cmd{kill -0} pour vérifier l'existence}~: ne tue rien, mais échoue si le PID n'existe plus.
+\item \textbf{Limite de tentatives}~: évite une boucle infinie. Ici, \cmd{MAX\_REDEM} compte les lancements, lancement initial compris ; avec la valeur 3, le script autorise deux relances au maximum.
+\item \textbf{Ciblage du processus enfant}~: le PID récupéré par \cmd{\$!} est plus précis qu'un motif de nom tel que \cmd{pkill -f sleep}. Un PID reste réutilisable ; \cmd{kill -0} ne vérifie que l'existence et les permissions, pas l'identité durable.
 \item \textbf{Grâce de 5~secondes} entre \cmd{SIGTERM} et \cmd{SIGKILL}~: laisse l'enfant finir son nettoyage.
 \item \textbf{Limites.} Mono-processus~: ne supervise qu'une commande à la fois. Pas de redirection des sorties de l'enfant vers le log. Pas de détection de boucle « redémarrage immédiat » plus fine. Pas de reprise sur crash du superviseur lui-même~; pour cela, il faudrait un \cmd{systemd unit} au-dessus.
 \end{itemize}
@@ -766,11 +771,11 @@ Le fichier de log~\cmd{\$HOME/tp-processus/superviseur.log} enregistre chaque ac
 
 \question{2. Pourquoi un PID ne doit pas être conservé indéfiniment}
 
-Les PID sont tirés dans un espace borné (par défaut 32~768 ou 4~194~304), et le noyau les \textbf{réutilise} quand le compteur atteint \cmd{pid\_max}. Un PID libéré peut être réattribué à un tout autre processus. Conserver un PID en base de données et agir dessus heures ou jours plus tard est donc dangereux~: on peut envoyer \cmd{SIGTERM} à un processus qui n'a aucun rapport avec celui qu'on surveillait. Pour identifier durablement un processus, on utilise~: le couple \texttt{(PID, starttime)} lu dans \cmd{/proc/PID/stat}, un identifiant applicatif propre, ou un identifiant cgroup/systemd unit.
+Les PID proviennent d'un espace borné et sont réutilisables. Conserver un PID et agir dessus longtemps après peut donc viser un autre processus. Pour vérifier une identité au-delà d'une observation ponctuelle, il faut lui associer une information supplémentaire, par exemple son heure de démarrage relevée dans \cmd{/proc/PID/stat} ou une unité systemd/cgroup.
 
 \question{3. Dans quelles situations un processus est-il en état D ?}
 
-L'état \textbf{D} (\textit{uninterruptible sleep}) est atteint quand un processus attend une opération du noyau non-interruptible~: lecture/écriture disque en cours, attente NFS dont le serveur ne répond plus, certains verrous internes. Dans cet état, le noyau refuse de livrer les signaux au processus \textbf{tant que l'opération n'est pas terminée}, pour éviter de laisser l'état interne du pilote dans un état incohérent. \cmd{SIGKILL} sera donc mis en file d'attente, mais ne prendra effet qu'au retour de l'appel système. Un processus coincé en D depuis plusieurs minutes signale presque toujours un problème matériel ou réseau sous-jacent.
+L'état \textbf{D} (\textit{uninterruptible sleep}) correspond à une attente noyau non interruptible, souvent liée à une opération d'entrée-sortie. Un signal peut rester en attente sans réveiller immédiatement la tâche ; même \cmd{SIGKILL} ne la fera généralement réagir qu'une fois l'attente terminée. Un état D prolongé justifie d'examiner l'opération ou la ressource attendue, sans conclure automatiquement à une panne matérielle.
 
 \question{4. Tuer un processus vs arrêter un job du shell}
 
@@ -784,7 +789,7 @@ Déjà développé plus haut~: nice n'est que l'un des leviers de l'ordonnanceur
 
 \question{6. Rôle du parent dans la récupération du statut de terminaison d'un enfant}
 
-Quand un enfant termine, le noyau conserve dans la table des processus une entrée minimale (code de sortie, cause, consommation CPU) jusqu'à ce que le \textbf{parent} appelle \cmd{wait()}, \cmd{waitpid()}, ou traite un \cmd{SIGCHLD}. Cette récolte libère l'entrée et le PID. Sans récolte, les enfants restent zombies. C'est donc la responsabilité du parent de ne pas oublier ses enfants~: soit il attend explicitement, soit il installe un handler \cmd{SIGCHLD}, soit il demande au noyau d'ignorer le signal (\cmd{signal(SIGCHLD, SIG\_IGN)}). Si le parent meurt avant l'enfant, \cmd{systemd} adopte l'orphelin et s'en charge.
+Quand un enfant termine, le noyau conserve une entrée minimale, dont son statut de terminaison, jusqu'à ce que le parent le récolte avec \cmd{wait()}, \cmd{waitpid()} ou un mécanisme équivalent. Sans récolte, l'enfant reste zombie. Si le parent meurt avant lui, l'enfant est réadopté par un sous-récupérateur éventuel ou par le processus d'initialisation de son espace de noms PID.
 
 \question{7. Risques d'un motif trop générique avec pkill}
 
@@ -803,10 +808,10 @@ Un motif court comme \cmd{pkill node} ou \cmd{pkill -f sleep} tue indistinctemen
 
 \begin{itemize}
 \item \textbf{Conserver le PID réel} (\cmd{\$!} juste après le lancement) et ne cibler que lui, jamais un motif de nom.
-\item \textbf{\cmd{kill -0} avant d'agir} pour vérifier que le PID existe encore et n'a pas été recyclé.
+\item \textbf{\cmd{kill -0} comme contrôle limité} de l'existence et des permissions ; ne pas le considérer comme une preuve que le PID désigne toujours le même programme.
 \item \textbf{Commencer par SIGTERM} puis laisser un délai de grâce, et n'escalader vers SIGKILL qu'après.
 \item \textbf{trap} sur SIGINT et SIGTERM pour arrêter proprement et supprimer les ressources temporaires.
-\item \textbf{Budget de redémarrages} avec délai entre tentatives, pour éviter la boucle infinie en cas de crash récurrent.
+\item \textbf{Limite de tentatives} avec délai entre lancements, pour éviter une boucle infinie ; dans ce script, le lancement initial est inclus dans \cmd{MAX\_REDEM}.
 \item \textbf{Journalisation horodatée} de toutes les actions, avec le PID.
 \item \textbf{\cmd{set -u}} (et éventuellement \cmd{set -o pipefail}) pour attraper les variables non définies ou étapes échouées de pipeline.
 \item \textbf{Quoting systématique} des variables (\cmd{"\$var"}).
@@ -818,21 +823,21 @@ Un motif court comme \cmd{pkill node} ou \cmd{pkill -f sleep} tue indistinctemen
 \section{Conclusion}
 % =====================================================
 
-\subsection{Trois difficultés rencontrées}
+\subsection{Trois difficultés et points de vigilance}
 
 \begin{enumerate}
-\item \textbf{La subtilité du recyclage des PID.} Un PID peut être réattribué très rapidement sur une machine chargée~; les scripts naïfs qui gardent un PID en mémoire finissent par agir sur la mauvaise cible. L'utilisation systématique de \cmd{kill -0} et la conservation stricte de \cmd{\$!} juste après le lancement est devenue une habitude.
+\item \textbf{La portée d'un PID.} Le PID identifie un processus vivant dans un espace de noms, mais peut être réutilisé après sa terminaison. \cmd{kill -0} ne prouve pas l'identité ; la commande et le contexte doivent également être contrôlés avant l'envoi d'un signal.
 
-\item \textbf{L'état D et SIGKILL.} Comprendre qu'un processus en sommeil non interruptible ignore même \cmd{SIGKILL} est contre-intuitif. Un test sur un montage lent a permis d'en faire l'expérience.
+\item \textbf{L'état D et SIGKILL.} Un signal de terminaison ne résout pas la cause d'une attente noyau non interruptible ; il peut rester en attente jusqu'au retour de l'opération.
 
-\item \textbf{Les effets de bord de \cmd{pkill}.} Un essai avec un motif trop large a montré à quel point il peut être dangereux. La discipline de \cmd{pgrep -a} avant tout \cmd{pkill} est désormais acquise.
+\item \textbf{La portée d'un motif \cmd{pkill}.} Un motif trop large peut viser plusieurs processus. La vérification préalable avec \cmd{pgrep -a} et le ciblage d'un PID connu limitent ce risque.
 \end{enumerate}
 
 \subsection{Trois bonnes pratiques retenues}
 
 \begin{enumerate}
 \item \textbf{Toujours observer avant d'agir}~: \cmd{pgrep -a}, \cmd{ps -p}, \cmd{jobs -l} donnent l'information nécessaire sans rien perturber.
-\item \textbf{Toujours commencer par SIGTERM} et laisser une fenêtre de grâce avant toute escalade vers SIGKILL.
+\item \textbf{Commencer par observer et cibler précisément}, puis demander une terminaison avec SIGTERM avant d'envisager SIGKILL.
 \item \textbf{Toujours journaliser} quand on supervise un processus (horodatage, PID, action, résultat), pour pouvoir reconstruire l'historique en cas d'incident.
 \end{enumerate}
 
